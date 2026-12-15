@@ -667,11 +667,11 @@ dependencies = [
 
 [[package]]
 name = "chumsky"
-version = "0.13.0"
+version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e0d2bfadce76f963d776feff99db6dc33783829539258314776383b33e2a00f8"
+checksum = "6313a87def838ae23848f344d38799e6370342efd0ec0229b15469d3b6459923"
 dependencies = [
- "hashbrown 0.15.5",
+ "hashbrown 0.16.1",
  "regex-automata",
  "serde",
  "stacker",
@@ -1027,9 +1027,9 @@ dependencies = [
 
 [[package]]
 name = "deadpool-sqlite"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "008b02743f8fad68dc9bb2851c0a4a1d63190d8e3885c5dea20f8a0a2a6bff9a"
+checksum = "8b97085a537e33deb051df05bfaaa2fa6befe50c4cff31c1b0a8eda5aa681bae"
 dependencies = [
  "deadpool",
  "deadpool-sync",
@@ -1259,9 +1259,9 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "form_urlencoded"
-version = "1.2.2"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
 ]
@@ -1437,8 +1437,6 @@ version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
 dependencies = [
- "allocator-api2",
- "equivalent",
  "foldhash 0.1.5",
 ]
 
@@ -1973,9 +1971,9 @@ dependencies = [
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.38.2"
+version = "0.40.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8"
+checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
 dependencies = [
  "cc",
  "pkg-config",
@@ -2207,9 +2205,9 @@ dependencies = [
 
 [[package]]
 name = "octofhir-canonical-core"
-version = "0.2.11"
+version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "254fc10917e8afe60d3d6b6c8d99688bffc2046d4e7d0edfb0f2d5bb461f84f6"
+checksum = "43bd830324783a619279509e23aaf9f97089f63fd9ea08fef38aaf5d8c3f33d5"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2232,6 +2230,7 @@ dependencies = [
  "regex",
  "reqwest 0.12.28",
  "rusqlite",
+ "rustix 1.1.6",
  "semver",
  "serde",
  "serde_json",
@@ -2250,20 +2249,21 @@ dependencies = [
 
 [[package]]
 name = "octofhir-canonical-manager"
-version = "0.2.11"
+version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fbbfc3752bf63f388f4a56bc36159cadb91e7a3162f13ca12da419d6f6c90d40"
+checksum = "45f5e2d29454d04006a43d2d580267e81466064e2ce9f10340a0e93383bab7cb"
 dependencies = [
  "octofhir-canonical-core",
 ]
 
 [[package]]
 name = "octofhir-fhir-model"
-version = "0.1.19"
+version = "0.1.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8ec3b5d02b6bf9127b00c70b38a96a5943c40c218d7e048beca143e1d47ce4b"
+checksum = "14af2dc9390cf6c4f6b3519bce4c972c9a0c8f68d0bc41ca34af49694d3c1055"
 dependencies = [
  "async-trait",
+ "form_urlencoded",
  "moka",
  "reqwest 0.13.5",
  "rust_decimal",
@@ -2274,9 +2274,9 @@ dependencies = [
 
 [[package]]
 name = "octofhir-fhirpath"
-version = "0.5.5"
+version = "0.5.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "700efc153434acc90e140b49317da0efb956b4168ce4e66ba250a448f52c701c"
+checksum = "caa4d2bd2ae57de0ebdba3a9213a8b92da4f82b25f3fea17fb9cfd08d424bbcd"
 dependencies = [
  "anyhow",
  "ariadne",
@@ -2297,6 +2297,7 @@ dependencies = [
  "once_cell",
  "papaya",
  "parking_lot 0.13.0",
+ "quick-xml",
  "regex",
  "rust_decimal",
  "serde",
@@ -2314,25 +2315,28 @@ dependencies = [
 
 [[package]]
 name = "octofhir-fhirschema"
-version = "0.3.35"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15a73528e7c5312fe7de6c91fef2d048f95dc72421c4f9906c82a8d07bb8f27f"
+checksum = "c9f0cb00a02a2b7767b1d36db052bcf5e30f3bc2b7373ade7bd073e8aec1b883"
 dependencies = [
  "async-recursion",
  "async-trait",
+ "base64 0.22.1",
  "chrono",
  "futures-util",
  "moka",
  "octofhir-fhir-model",
+ "quick-xml",
  "regex",
  "serde",
  "serde_json",
+ "sha1",
  "thiserror",
 ]
 
 [[package]]
 name = "octofhir-sof"
-version = "0.3.5"
+version = "0.4.0"
 dependencies = [
  "arrow-array 60.1.0",
  "arrow-schema 60.1.0",
@@ -2368,7 +2372,7 @@ dependencies = [
 
 [[package]]
 name = "octofhir-sof-cli"
-version = "0.3.5"
+version = "0.4.0"
 dependencies = [
  "annotate-snippets",
  "anyhow",
@@ -2388,7 +2392,7 @@ dependencies = [
 
 [[package]]
 name = "octofhir-sof-lint"
-version = "0.3.5"
+version = "0.4.0"
 dependencies = [
  "banshee_hir",
  "banshee_parser",
@@ -3013,19 +3017,18 @@ dependencies = [
 
 [[package]]
 name = "rsqlite-vfs"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c51c9ae4df8a7fba42103df5c621fa3c37eccf3a3c650879e90fc48b11cc192c"
+checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
 dependencies = [
- "hashbrown 0.16.1",
  "thiserror",
 ]
 
 [[package]]
 name = "rusqlite"
-version = "0.40.2"
+version = "0.43.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3"
+checksum = "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba"
 dependencies = [
  "bitflags",
  "fallible-iterator",
@@ -3284,9 +3287,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -3430,14 +3433,12 @@ checksum = "0134f9043ed38b087ac4f7d4af44c79e2c9e5094421fe3164f435ce585953b10"
 
 [[package]]
 name = "sqlite-wasm-rs"
-version = "0.5.5"
+version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc3efc0da82635d7e1ced0053bbbfa8c7ab9645d0bf36ceb4f7127bb85315d75"
+checksum = "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867"
 dependencies = [
  "cc",
- "js-sys",
  "rsqlite-vfs",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -4078,9 +4079,9 @@ dependencies = [
 
 [[package]]
 name = "url"
-version = "2.5.8"
+version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
 dependencies = [
  "form_urlencoded",
  "idna",

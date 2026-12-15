@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.3.5"
+version = "0.4.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/octofhir/sof"
@@ -13,16 +13,16 @@ authors = ["OctoFHIR Team <funyloony@gmail.com>"]
 [workspace.dependencies]
 # Internal (version is required so dependent crates carry a real requirement
 # when published to crates.io; keep in sync with workspace.package.version)
-octofhir-sof = { path = "crates/octofhir-sof", version = "0.3.5" }
-octofhir-sof-lint = { path = "crates/octofhir-sof-lint", version = "0.3.5" }
+octofhir-sof = { path = "crates/octofhir-sof", version = "0.4.0" }
+octofhir-sof-lint = { path = "crates/octofhir-sof-lint", version = "0.4.0" }
 
 # Ecosystem (crates.io)
-octofhir-fhirpath = { version = "0.5.5", default-features = false }
-octofhir-fhirschema = { version = "0.3.35", default-features = false }
-octofhir-canonical-manager = { version = "0.2.11", default-features = false, features = ["sqlite"] }
+octofhir-fhirpath = { version = "0.5.13", default-features = false }
+octofhir-fhirschema = { version = "0.4.0", default-features = false }
+octofhir-canonical-manager = { version = "0.2.17", default-features = false, features = ["http", "sqlite"] }
 # TerminologyProvider trait (memberOf/subsumes/translate in views). The HTTP
 # provider sits behind its `http-client` feature, enabled only by `tx-remote`.
-octofhir-fhir-model = { version = "0.1.19", default-features = false }
+octofhir-fhir-model = { version = "0.1.20", default-features = false }
 
 # CLI
 clap = { version = "4.6.7", features = ["derive", "env"] }

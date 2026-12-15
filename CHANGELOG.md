@@ -1,3 +1,11 @@
+## [Unreleased]
+
+### Migration to 0.4
+
+- Update the lint crate and any direct FHIRSchema dependency together. The schema provider accepts FHIRSchema 0.4 types. Values from 0.3 are distinct Rust types.
+- Keep default features disabled on the lint crate for supplied schemas. The optional packages feature enables SQLite storage and HTTP downloads in Canonical Manager 0.2.17.
+- The core library continues to work without the lint crate or an embedded schema catalog.
+
 ## [0.3.5] - 2026-11-06
 
 ### Added
