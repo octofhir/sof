@@ -359,3 +359,18 @@ fn report(outcomes: &[Outcome]) {
         println!("  [{}] {}: {}", o.file, o.title, d);
     }
 }
+
+#[path = "common/temporal.rs"]
+mod temporal;
+
+#[test]
+fn temporal_insert_preserves_fhir_strings() {
+    if !duckdb_available() {
+        return;
+    }
+    let (sql, expected) = temporal::materialize(Dialect::DuckDb);
+    let script = format!(
+        ".mode json\n{sql}\nSELECT json_group_array(t) FROM (SELECT * FROM materialized_conditions ORDER BY onset_datetime) t;\n"
+    );
+    assert_eq!(run_duckdb(&script).unwrap(), expected);
+}

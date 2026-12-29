@@ -328,7 +328,7 @@ The default lint crate retains its package-loading helpers. An application that
 already owns its FHIR schemas can exclude the downloader and SQLite:
 
 ```toml
-octofhir-sof-lint = { version = "0.4.0", default-features = false }
+octofhir-sof-lint = { version = "0.4.1", default-features = false }
 ```
 
 Construct `FhirSchemaProvider::with_schemas(schemas)` and use the same `lint`,

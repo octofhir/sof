@@ -441,3 +441,27 @@ async fn filtered_exists_preserves_late_cardinality_errors() {
         );
     }
 }
+
+#[path = "common/temporal.rs"]
+mod temporal;
+
+#[tokio::test]
+async fn temporal_insert_preserves_fhir_strings() {
+    let Ok(db_url) = std::env::var("SOF_CONFORMANCE_DB") else {
+        return;
+    };
+    let _guard = DB_LOCK.lock().await;
+    let mut conn = PgConnection::connect(&db_url).await.unwrap();
+    let (sql, expected) = temporal::materialize(octofhir_sof::Dialect::Postgres);
+    sqlx_core::raw_sql::raw_sql(AssertSqlSafe(sql))
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    let (rows,): (String,) = sqlx_core::query_as::query_as(
+        "SELECT json_agg(t ORDER BY onset_datetime)::text FROM materialized_conditions t",
+    )
+    .fetch_one(&mut conn)
+    .await
+    .unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&rows).unwrap(), expected);
+}

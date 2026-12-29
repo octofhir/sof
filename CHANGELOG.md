@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-29
+
+### Fixed
+
+- Generated PostgreSQL and DuckDB tables now store FHIR `date`, `dateTime`, `instant` and `time` values as `TEXT` or `VARCHAR`, matching the generated SELECT. This fixes `INSERT … SELECT` for ConditionFlat and preserves partial dates, offsets and fractional seconds. Existing tables with native temporal columns need a schema migration or recreation before reloading source data. ANSI DDL and native Parquet output are unchanged.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added

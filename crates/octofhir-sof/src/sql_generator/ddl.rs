@@ -13,9 +13,9 @@ pub enum Dialect {
     /// ISO/IEC 9075 ANSI SQL — the SQL-on-FHIR v2 default type mapping.
     #[default]
     Ansi,
-    /// PostgreSQL types (TEXT, JSONB, TIMESTAMPTZ, …).
+    /// PostgreSQL types (TEXT, JSONB, NUMERIC, …).
     Postgres,
-    /// DuckDB types (VARCHAR, JSON, TIMESTAMP, …).
+    /// DuckDB types (VARCHAR, JSON, DOUBLE, …).
     DuckDb,
 }
 
@@ -76,16 +76,25 @@ impl Dialect {
     fn type_name(&self, ty: ColumnType) -> &'static str {
         match self {
             Self::Ansi => ty.ansi_type(),
-            Self::Postgres => ty.sql_type(),
+            // SELECT returns FHIR temporal strings. Native SQL temporal types
+            // reject partial dates or normalize offsets and fractional precision.
+            Self::Postgres => match ty {
+                ColumnType::Date
+                | ColumnType::DateTime
+                | ColumnType::Instant
+                | ColumnType::Time => "TEXT",
+                _ => ty.sql_type(),
+            },
             Self::DuckDb => match ty {
-                ColumnType::String => "VARCHAR",
+                ColumnType::String
+                | ColumnType::Date
+                | ColumnType::DateTime
+                | ColumnType::Instant
+                | ColumnType::Time => "VARCHAR",
                 ColumnType::Integer => "INTEGER",
                 ColumnType::Integer64 => "BIGINT",
                 ColumnType::Decimal => "DOUBLE",
                 ColumnType::Boolean => "BOOLEAN",
-                ColumnType::Date => "DATE",
-                ColumnType::DateTime | ColumnType::Instant => "TIMESTAMP",
-                ColumnType::Time => "TIME",
                 ColumnType::Base64Binary => "BLOB",
                 ColumnType::Json => "JSON",
             },
@@ -177,11 +186,29 @@ mod tests {
     }
 
     #[test]
-    fn postgres_ddl_uses_native_types() {
+    fn postgres_ddl_preserves_temporal_strings() {
         let sql = create_table("v", &cols(), Dialect::Postgres);
         assert!(sql.contains("\"id\" TEXT,"));
         assert!(sql.contains("\"age\" INTEGER,"));
-        assert!(sql.contains("\"born\" DATE\n"));
+        assert!(sql.contains("\"born\" TEXT\n"));
+    }
+
+    #[test]
+    fn temporal_ddl_matches_the_select_type() {
+        for dialect in [Dialect::Postgres, Dialect::DuckDb] {
+            for ty in [
+                ColumnType::Date,
+                ColumnType::DateTime,
+                ColumnType::Instant,
+                ColumnType::Time,
+            ] {
+                assert!(
+                    dialect
+                        .type_name(ty)
+                        .eq_ignore_ascii_case(dialect.value_type(ty))
+                );
+            }
+        }
     }
 
     #[test]
