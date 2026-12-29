@@ -1,0 +1,41 @@
+{
+  "title":"Sharing a parent across projections and traversals",
+  "resources":[
+    {"resourceType":"Patient","id":"a","contact":[
+      {"name":{"family":"Lee","given":["Anna","Beth"]}},
+      {"name":{"family":"Smith","given":["Cora"]}}
+    ]},
+    {"resourceType":"Patient","id":"b"}
+  ],
+  "tests":[
+    {
+      "title":"Distinct leaves and repeated consumers preserve order and empty collections",
+      "view":{"resource":"Patient","select":[{"column":[
+        {"name":"pid","path":"id","type":"id"},
+        {"name":"first_name","path":"contact.name.given.first()"},
+        {"name":"all_names","path":"contact.name.given","collection":true},
+        {"name":"family","path":"contact.name.family.last()"},
+        {"name":"n","path":"contact.name.family.count()","type":"integer"}
+      ]}]},
+      "expect":[
+        {"pid":"a","first_name":"Anna","all_names":["Anna","Beth","Cora"],"family":"Smith","n":2},
+        {"pid":"b","first_name":null,"all_names":[],"family":null,"n":0}
+      ]
+    },
+    {
+      "title":"Equal outer traversals keep null rows in both arms",
+      "view":{"resource":"Patient","select":[
+        {"column":[{"name":"pid","path":"id","type":"id"}]},
+        {"unionAll":[
+          {"forEachOrNull":"contact","column":[{"name":"item","path":"name.family"},{"name":"pos","path":"%rowIndex","type":"integer"}]},
+          {"forEachOrNull":"contact","column":[{"name":"item","path":"name.given.first()"},{"name":"pos","path":"%rowIndex","type":"integer"}]}
+        ]}
+      ]},
+      "expect":[
+        {"pid":"a","item":"Lee","pos":0},{"pid":"a","item":"Smith","pos":1},
+        {"pid":"a","item":"Anna","pos":0},{"pid":"a","item":"Cora","pos":1},
+        {"pid":"b","item":null,"pos":0},{"pid":"b","item":null,"pos":0}
+      ]
+    }
+  ]
+}

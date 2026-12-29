@@ -19,6 +19,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use octofhir_fhir_model::TerminologyProvider;
 use octofhir_fhirpath::core::error_code::FP0053;
+use octofhir_fhirpath::core::node::FhirNode;
 use octofhir_fhirpath::evaluator::AsyncNodeEvaluator;
 use octofhir_fhirpath::evaluator::function_registry::{
     EmptyPropagation, FunctionCategory, FunctionMetadata, FunctionSignature, LazyFunctionEvaluator,
@@ -28,7 +29,7 @@ use octofhir_fhirpath::{
     Collection, EmptyModelProvider, EvaluationContext, ExpressionNode, FhirPathEngine,
     FhirPathError, FhirPathValue, ModelProvider, create_function_registry,
 };
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::column::{ColumnInfo, ColumnType};
 use crate::runner::ViewResult;
@@ -207,7 +208,6 @@ pub struct CompiledView {
     ev: Evaluator,
     selects: Vec<SelectColumn>,
     where_paths: Vec<String>,
-    shape: Vec<(String, ColumnType)>,
     columns: Vec<ColumnInfo>,
 }
 
@@ -260,7 +260,7 @@ impl CompiledView {
         }
         let mut seen = std::collections::HashSet::new();
         for (name, _) in &shape {
-            if !seen.insert(name.clone()) {
+            if !seen.insert(name) {
                 return Err(Error::InvalidViewDefinition(format!(
                     "column `{name}` is defined more than once"
                 )));
@@ -276,15 +276,14 @@ impl CompiledView {
             .collect::<Result<Vec<_>>>()?;
 
         let columns = shape
-            .iter()
-            .map(|(name, ty)| ColumnInfo::new(name.clone(), *ty))
+            .into_iter()
+            .map(|(name, ty)| ColumnInfo::new(name, ty))
             .collect();
 
         Ok(Self {
             ev,
             selects: view.select.clone(),
             where_paths,
-            shape,
             columns,
         })
     }
@@ -308,43 +307,68 @@ impl CompiledView {
         {
             return Ok(Vec::new());
         }
+        let focus = resource_focus(resource);
         for path in &self.where_paths {
-            if !self.ev.eval_where(path, resource).await? {
+            if !self.ev.eval_where(path, &focus).await? {
                 return Ok(Vec::new());
             }
         }
 
-        let mut combos = vec![Map::new()];
+        // shape_of checks the order of union branches and compile_with rejects
+        // duplicate names. Emit cells in that same order, including null rows.
+        let mut rows = vec![Vec::new()];
         for select in &self.selects {
-            let srows = self.ev.eval_select(select, resource, 0).await?;
-            combos = cartesian(&combos, &srows);
+            let next = self.ev.eval_select(select, &focus, 0).await?;
+            rows = cartesian(rows, next);
         }
-
-        Ok(combos
-            .iter()
-            .map(|row| {
-                self.shape
-                    .iter()
-                    .map(|(name, _)| row.get(name).cloned().unwrap_or(Value::Null))
-                    .collect()
-            })
-            .collect())
+        debug_assert!(rows.iter().all(|row| row.len() == self.columns.len()));
+        Ok(rows)
     }
 }
 
-/// The cartesian product of two row sets, merging each pair of maps.
-fn cartesian(a: &[Map<String, Value>], b: &[Map<String, Value>]) -> Vec<Map<String, Value>> {
-    let mut out = Vec::with_capacity(a.len() * b.len());
-    for x in a {
-        for y in b {
-            let mut merged = x.clone();
-            for (k, v) in y {
-                merged.insert(k.clone(), v.clone());
-            }
-            out.push(merged);
+/// Append each right row to each left row, preserving left-major order.
+fn cartesian(mut left: Vec<Vec<Value>>, mut right: Vec<Vec<Value>>) -> Vec<Vec<Value>> {
+    if left.is_empty() || right.is_empty() {
+        return Vec::new();
+    }
+    // A select with no columns contributes a single empty prefix.
+    if left.len() == 1 && left[0].is_empty() {
+        return right;
+    }
+    if right.len() == 1 {
+        let suffix = right.pop().unwrap();
+        let (last, rest) = left.split_last_mut().unwrap();
+        for row in rest {
+            row.extend_from_slice(&suffix);
+        }
+        last.extend(suffix);
+        return left;
+    }
+
+    let mut rows = Vec::with_capacity(left.len() * right.len());
+    let last = left.pop().unwrap();
+    for prefix in left {
+        for suffix in &right {
+            let mut row = Vec::with_capacity(prefix.len() + suffix.len());
+            row.extend_from_slice(&prefix);
+            row.extend_from_slice(suffix);
+            rows.push(row);
         }
     }
-    out
+    // On the final pass each suffix can move into its output row.
+    for suffix in right {
+        let mut row = Vec::with_capacity(last.len() + suffix.len());
+        row.extend_from_slice(&last);
+        row.extend(suffix);
+        rows.push(row);
+    }
+    rows
+}
+
+// Preserve the resource wrapper used for primitive and complex foci alike.
+// Clone its shared node for each expression scope, never the JSON subtree.
+fn resource_focus(value: &Value) -> FhirPathValue {
+    FhirPathValue::resource_from_node(FhirNode::from_json(value))
 }
 
 struct Evaluator {
@@ -381,16 +405,21 @@ impl Evaluator {
     /// Evaluate a (prepared) FHIRPath expression against `focus`, with
     /// `%rowIndex` bound to `rid`, returning the result as a FHIRPath collection
     /// of JSON values.
-    async fn eval_prepared(&self, path: &str, focus: &Value, rid: i64) -> Result<Vec<Value>> {
+    async fn eval_prepared(
+        &self,
+        path: &str,
+        focus: &FhirPathValue,
+        rid: i64,
+    ) -> Result<Vec<Value>> {
         self.eval_in(path, &self.context(focus, rid)).await
     }
 
     /// An evaluation context with `focus` as its input and `%rowIndex` bound to
-    /// `rid`. Building one copies the focus and sets up the engine's variables,
+    /// `rid`. Building one sets up the engine's variables,
     /// so callers evaluating several paths against the same focus build it once.
-    fn context(&self, focus: &Value, rid: i64) -> EvaluationContext {
+    fn context(&self, focus: &FhirPathValue, rid: i64) -> EvaluationContext {
         let ctx = EvaluationContext::new(
-            Collection::from(vec![FhirPathValue::resource(focus.clone())]),
+            Collection::single(focus.clone()),
             self.model.clone(),
             self.terminology.clone(),
             None,
@@ -500,9 +529,9 @@ impl Evaluator {
     async fn eval_select(
         &self,
         select: &SelectColumn,
-        ctx: &Value,
+        ctx: &FhirPathValue,
         rid: i64,
-    ) -> Result<Vec<Map<String, Value>>> {
+    ) -> Result<Vec<Vec<Value>>> {
         let for_each = select.for_each.as_deref();
         let for_each_or_null = select.for_each_or_null.as_deref();
 
@@ -534,7 +563,9 @@ impl Evaluator {
             }
             let mut rows = Vec::new();
             for (idx, elem) in elements.iter().enumerate() {
-                rows.extend(Box::pin(self.eval_level(select, elem, idx as i64)).await?);
+                rows.extend(
+                    Box::pin(self.eval_level(select, &resource_focus(elem), idx as i64)).await?,
+                );
             }
             Ok(rows)
         } else {
@@ -547,21 +578,22 @@ impl Evaluator {
     async fn eval_level(
         &self,
         select: &SelectColumn,
-        ctx: &Value,
+        ctx: &FhirPathValue,
         rid: i64,
-    ) -> Result<Vec<Map<String, Value>>> {
-        let mut own = Map::new();
+    ) -> Result<Vec<Vec<Value>>> {
+        let mut own = Vec::new();
         if let Some(columns) = &select.column {
+            own.reserve_exact(columns.len());
             let ectx = self.context(ctx, rid);
             for col in columns {
-                own.insert(col.name.clone(), self.column_value(col, &ectx).await?);
+                own.push(self.column_value(col, &ectx).await?);
             }
         }
         let mut combos = vec![own];
 
         for nested in &select.select {
             let nrows = Box::pin(self.eval_select(nested, ctx, rid)).await?;
-            combos = cartesian(&combos, &nrows);
+            combos = cartesian(combos, nrows);
         }
 
         if let Some(branches) = &select.union_all {
@@ -569,7 +601,7 @@ impl Evaluator {
             for branch in branches {
                 branch_rows.extend(Box::pin(self.eval_select(branch, ctx, rid)).await?);
             }
-            combos = cartesian(&combos, &branch_rows);
+            combos = cartesian(combos, branch_rows);
         }
 
         Ok(combos)
@@ -581,8 +613,8 @@ impl Evaluator {
     async fn repeat_collect(
         &self,
         paths: &[String],
-        node: &Value,
-        out: &mut Vec<Value>,
+        node: &FhirPathValue,
+        out: &mut Vec<FhirPathValue>,
     ) -> Result<()> {
         // Iterative worklist (preorder) to avoid recursive async lifetimes.
         let mut stack: Vec<Value> = Vec::new();
@@ -595,11 +627,12 @@ impl Evaluator {
             stack.push(child);
         }
         while let Some(current) = stack.pop() {
-            out.push(current.clone());
+            let current = resource_focus(&current);
             let mut children = Vec::new();
             for path in paths {
                 children.extend(self.eval_prepared(path, &current, 0).await?);
             }
+            out.push(current);
             for child in children.into_iter().rev() {
                 stack.push(child);
             }
@@ -609,13 +642,13 @@ impl Evaluator {
 
     /// An all-null row for an empty `forEachOrNull`. Per spec, columns whose path
     /// is `%rowIndex` are bound to 0 rather than null.
-    fn null_row(&self, select: &SelectColumn) -> Map<String, Value> {
-        let mut row = Map::new();
+    fn null_row(&self, select: &SelectColumn) -> Vec<Value> {
+        let mut row = Vec::new();
         self.null_fill(select, &mut row);
         row
     }
 
-    fn null_fill(&self, select: &SelectColumn, row: &mut Map<String, Value>) {
+    fn null_fill(&self, select: &SelectColumn, row: &mut Vec<Value>) {
         if let Some(columns) = &select.column {
             for col in columns {
                 let v = if col.path.trim() == "%rowIndex" {
@@ -623,7 +656,7 @@ impl Evaluator {
                 } else {
                     Value::Null
                 };
-                row.insert(col.name.clone(), v);
+                row.push(v);
             }
         }
         for nested in &select.select {
@@ -652,7 +685,7 @@ impl Evaluator {
     /// Evaluate a top-level `where` filter. The expression must yield a boolean
     /// (or empty); a non-boolean result is an error per the spec. Empty → row
     /// excluded.
-    async fn eval_where(&self, path: &str, resource: &Value) -> Result<bool> {
+    async fn eval_where(&self, path: &str, resource: &FhirPathValue) -> Result<bool> {
         let coll = self.eval_prepared(path, resource, 0).await?;
         if coll.is_empty() {
             return Ok(false);

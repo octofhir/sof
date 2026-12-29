@@ -1,0 +1,36 @@
+{
+  "title": "Scalar projections of a repeating field",
+  "resources": [
+    {"resourceType":"Patient","id":"p1","name":[{"given":["Ada"],"family":"O'Brien"}]},
+    {"resourceType":"Patient","id":"p2","name":[{"given":["A","B"]}]},
+    {"resourceType":"Patient","id":"p3"}
+  ],
+  "tests": [
+    {
+      "title": "A singleton array unwraps at the nested focus and missing fields stay null",
+      "view": {
+        "resource":"Patient",
+        "where":[{"path":"id != 'p2'"}],
+        "select":[
+          {"column":[{"name":"pid","path":"id","type":"id"}]},
+          {"forEachOrNull":"name","column":[
+            {"name":"first_name","path":"given","type":"string"},
+            {"name":"last_name","path":"family"}
+          ]}
+        ]
+      },
+      "expect":[
+        {"pid":"p1","first_name":"Ada","last_name":"O'Brien"},
+        {"pid":"p3","first_name":null,"last_name":null}
+      ]
+    },
+    {
+      "title": "A scalar column cannot silently take the first of multiple values",
+      "view": {
+        "resource":"Patient",
+        "select":[{"forEach":"name","column":[{"name":"name_text","path":"given","type":"string"}]}]
+      },
+      "expectError":true
+    }
+  ]
+}

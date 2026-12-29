@@ -1,4 +1,25 @@
+# Changelog
+
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- `SqlGenerator::recommend_indexes` suggests PostgreSQL indexes for required scalar equalities and field presence. Review the proposed DDL against your workload before applying it.
+- The `stream_view` example processes NDJSON one resource at a time. The `profile_views` example measures JSON parsing and SQL generation separately.
+
+### Changed
+
+- PostgreSQL shares repeated paths and filters within a select, filters parent rows before expanding children, and reuses identical traversals across compatible `unionAll` branches.
+- PostgreSQL evaluates adjacent first-match selections over a common coding path in one traversal. Views such as UsCoreBloodPressures also reuse choice parents across scalar columns.
+- SQL generation handles nested extensions, choice fields and reference keys without rebuilding intermediate JSON arrays on supported PostgreSQL paths.
+- The in-memory engine builds rows in column order and reuses the resource focus across selectors.
+- Update FHIRPath to 0.5.16 and FHIRSchema to 0.4.2. Refresh the Serde and pin-project-lite dependencies.
+
+### Fixed
+
+- SQL reference keys now agree with the in-memory evaluator for leading slashes, empty fragments, external URLs and URNs.
 
 ### Migration to 0.4
 
@@ -23,7 +44,6 @@
 - Trim unused Tokio and futures utility features and update private base64 to 0.23.
 - Refresh compatible dependencies and the minimum versions of the optimized OctoFHIR libraries.
 
-# Changelog
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to

@@ -1,0 +1,35 @@
+{
+  "title":"Flattened repeated fields and presence",
+  "resources":[
+    {"resourceType":"Patient","id":"a","active":false,"name":[
+      {"given":["Anna","Beth"]},{"family":"Lee"},{"given":["Chloe"]}
+    ]},
+    {"resourceType":"Patient","id":"b","name":[{"family":"Lee"}]},
+    {"resourceType":"Patient","id":"c"}
+  ],
+  "tests":[
+    {
+      "title":"forEachOrNull uses one position across all parents and preserves missing rows",
+      "view":{"resource":"Patient","select":[
+        {"column":[{"name":"pid","path":"id","type":"id"}]},
+        {"forEachOrNull":"name.given","column":[
+          {"name":"given","path":"$this","type":"string"},
+          {"name":"pos","path":"%rowIndex","type":"integer"}
+        ]}
+      ]},
+      "expect":[
+        {"pid":"a","given":"Anna","pos":0},{"pid":"a","given":"Beth","pos":1},
+        {"pid":"a","given":"Chloe","pos":2},{"pid":"b","given":null,"pos":0},
+        {"pid":"c","given":null,"pos":0}
+      ]
+    },
+    {
+      "title":"false is present and an absent property is not",
+      "view":{"resource":"Patient","where":[{"path":"active.exists()"}],"select":[
+        {"column":[{"name":"pid","path":"id"},{"name":"first_given","path":"name.given.first()"},
+          {"name":"last_given","path":"name.given.last()"},{"name":"all_given","path":"name.given","collection":true}]}
+      ]},
+      "expect":[{"pid":"a","first_given":"Anna","last_given":"Chloe","all_given":["Anna","Beth","Chloe"]}]
+    }
+  ]
+}

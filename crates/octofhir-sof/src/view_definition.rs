@@ -223,7 +223,7 @@ impl ViewDefinition {
 }
 
 /// `sql-name`: `^[A-Za-z][A-Za-z0-9_]*$`.
-fn is_sql_name(name: &str) -> bool {
+pub(crate) fn is_sql_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars
         .next()

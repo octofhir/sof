@@ -7,7 +7,6 @@ version = "0.4.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/octofhir/sof"
-homepage = "https://github.com/octofhir/sof"
 authors = ["OctoFHIR Team <funyloony@gmail.com>"]
 
 [workspace.dependencies]
@@ -17,8 +16,8 @@ octofhir-sof = { path = "crates/octofhir-sof", version = "0.4.0" }
 octofhir-sof-lint = { path = "crates/octofhir-sof-lint", version = "0.4.0" }
 
 # Ecosystem (crates.io)
-octofhir-fhirpath = { version = "0.5.13", default-features = false }
-octofhir-fhirschema = { version = "0.4.0", default-features = false }
+octofhir-fhirpath = { version = "0.5.16", default-features = false }
+octofhir-fhirschema = { version = "0.4.2", default-features = false }
 octofhir-canonical-manager = { version = "0.2.17", default-features = false, features = ["http", "sqlite"] }
 # TerminologyProvider trait (memberOf/subsumes/translate in views). The HTTP
 # provider sits behind its `http-client` feature, enabled only by `tx-remote`.
@@ -34,14 +33,13 @@ banshee_hir = "0.2.7"
 banshee_parser = "0.2.7"
 banshee_lexer = "0.2.7"
 banshee_syntax = "0.2.7"
-banshee_format = "0.2.7"
 
 # Libraries (SQLQuery content) and terminology filters
 base64 = "0.23.1"
 regex = "1.13.1"
 
 # Serialization
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.154"
 
 # Async
@@ -50,7 +48,7 @@ async-trait = "0.1.92"
 # current-thread runtime and the async write traits.
 tokio = { version = "1.53.3", default-features = false }
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
-pin-project-lite = "0.2.17"
+pin-project-lite = "0.2.19"
 
 # Database
 sqlx-core = { version = "0.9.0", default-features = false, features = [

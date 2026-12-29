@@ -1,0 +1,43 @@
+{
+  "title":"Paired first matches",
+  "resources":[
+    {"resourceType":"Observation","id":"reversed","status":"final","component":[
+      {"code":{"coding":[{"code":"b"}]},"valueQuantity":{"value":80,"unit":"mm"}},
+      {"code":{"coding":[{"code":"other"},{"code":"a"}]},"valueQuantity":{"value":120,"unit":"mm"}},
+      {"code":{"coding":[{"code":"a"}]},"valueQuantity":{"value":999,"unit":"skip"}}
+    ]},
+    {"resourceType":"Observation","id":"both","status":"final","component":[
+      {"code":{"coding":[{"code":"a"},{"code":"b"}]},"valueQuantity":{"value":90}}
+    ]},
+    {"resourceType":"Observation","id":"missing","status":"final","component":[
+      {"code":{"coding":[{"code":"a"}]},"valueQuantity":{"value":100}}
+    ]},
+    {"resourceType":"Observation","id":"none","status":"final"},
+    {"resourceType":"Observation","id":"empty","status":"final","component":[
+      {"code":{"coding":[{"code":"a"}]},"valueString":"wrong choice"},
+      {"code":{"coding":[{"code":"b"}]},"valueQuantity":{"value":85,"unit":"mm"}}
+    ]}
+  ],
+  "tests":[
+    {
+      "title":"Take each first result independently and require both matches",
+      "view":{"resource":"Observation","select":[
+        {"column":[{"name":"oid","path":"id","type":"id"}]},
+        {"forEach":"component.where(code.coding.exists(code = 'a')).first()","column":[
+          {"name":"av","path":"value.ofType(Quantity).value","type":"decimal"},
+          {"name":"au","path":"value.ofType(Quantity).unit"},
+          {"name":"pos","path":"%rowIndex","type":"integer"}
+        ]},
+        {"forEach":"component.where(code.coding.exists(code = 'b')).first()","column":[
+          {"name":"bv","path":"value.ofType(Quantity).value","type":"decimal"},
+          {"name":"bu","path":"value.ofType(Quantity).unit"}
+        ]}
+      ]},
+      "expect":[
+        {"oid":"reversed","av":120,"au":"mm","pos":0,"bv":80,"bu":"mm"},
+        {"oid":"both","av":90,"au":null,"pos":0,"bv":90,"bu":null},
+        {"oid":"empty","av":null,"au":null,"pos":0,"bv":85,"bu":"mm"}
+      ]
+    }
+  ]
+}

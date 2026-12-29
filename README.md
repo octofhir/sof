@@ -148,7 +148,29 @@ let result = execute(&view, &resources).await?;
 let sql = SqlGenerator::new().generate(&view)?.sql;
 ```
 
-For bounded-memory streaming, compile once and run resource-at-a-time:
+### Stream NDJSON from Rust
+
+Run the [streaming example](crates/octofhir-sof/examples/stream_view.rs) from the
+repository root. It needs no database or optional features.
+
+```sh
+cargo run --locked -p octofhir-sof --no-default-features --example stream_view -- \
+  examples/patient_contacts.json < examples/patients.ndjson
+```
+
+The view uses `forEach` on `telecom`. Each contact produces one JSON array in
+column order. A Patient without contacts produces no rows.
+
+```jsonl
+["pt1","phone","555-1234"]
+["pt1","email","john@example.org"]
+["pt2","email","ann@example.org"]
+```
+
+Compile the view once. Each call materializes the rows for one resource, so
+independent repeating selections can still produce a large Cartesian product.
+Use `compiled.columns()` to read the column names and types.
+
 
 ```rust
 use octofhir_sof::CompiledView;
@@ -242,6 +264,25 @@ with `--dialect duckdb`; both come from one dialect-parametrized generator and
 pass the full content-test suite (DuckDB verified through the `duckdb` CLI). The
 in-memory engine (`run --input`, `execute`) needs no database at all.
 
+See [PostgreSQL projections and indexes](docs/postgres-projections.md) for
+repeating paths, scalar field declarations and indexes for presence checks.
+
+### Profile ViewDefinitions from local IG packages
+
+The extractor reads JSON examples and JSON encoded in FHIR Binary resources.
+Use distinct archive names so each result identifies its source.
+
+```sh
+python3 scripts/extract-view-examples.py guide.tgz > views.json
+cargo run --locked --release -p octofhir-sof --example profile_views -- views.json > profile.json
+```
+
+The report includes SQL text, UTF-8 byte length, column count and separate
+timings for parsing and generating PostgreSQL and DuckDB SQL. Each timing
+is the median or 95th percentile of 21 batch averages in nanoseconds per
+call after warmup. Pass a positive batch size after the file name to
+override the default of 100. Inspect each case for errors. No SQL is executed.
+
 ## FHIR versions
 
 Execution is **version-agnostic**: the engine navigates the resource JSON and is
@@ -287,7 +328,7 @@ The default lint crate retains its package-loading helpers. An application that
 already owns its FHIR schemas can exclude the downloader and SQLite:
 
 ```toml
-octofhir-sof-lint = { version = "0.3.4", default-features = false }
+octofhir-sof-lint = { version = "0.4.0", default-features = false }
 ```
 
 Construct `FhirSchemaProvider::with_schemas(schemas)` and use the same `lint`,

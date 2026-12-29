@@ -359,3 +359,85 @@ fn report(outcomes: &[Outcome]) {
         println!("  [{}] {}: {}", o.file, o.title, d);
     }
 }
+
+#[tokio::test]
+async fn indexed_predicates_keep_false_values_and_recheck_empty_fields() {
+    let Ok(db_url) = std::env::var("SOF_CONFORMANCE_DB") else {
+        return;
+    };
+    let _guard = DB_LOCK.lock().await;
+    let mut conn = PgConnection::connect(&db_url).await.unwrap();
+    sqlx_core::raw_sql::raw_sql(
+        r#"
+        CREATE TEMP TABLE predicate_input(resource jsonb, status text DEFAULT 'created');
+        INSERT INTO predicate_input(resource) VALUES
+          ('{"id":"yes","gender":"unknown","active":false}'),
+          ('{"id":"absent","gender":"unknown"}'),
+          ('{"id":"null","gender":"unknown","active":null}'),
+          ('{"id":"empty","gender":"unknown","active":[]}'),
+          ('{"id":"other","gender":"female","active":true}');
+        CREATE INDEX ON predicate_input ((resource -> 'gender')) WHERE status <> 'deleted';
+        CREATE INDEX ON predicate_input USING gin (resource jsonb_ops);
+    "#,
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let view = ViewDefinition::from_json(&serde_json::json!({
+        "resource":"Patient",
+        "where":[{"path":"gender = 'unknown'"},{"path":"active.exists()"}],
+        "select":[{"column":[{"name":"pid","path":"id","type":"id"}]}]
+    }))
+    .unwrap();
+    for generator in [
+        SqlGenerator::new(),
+        SqlGenerator::new().with_scalar_field("gender"),
+    ] {
+        let sql = generator
+            .with_source("predicate_input")
+            .generate(&view)
+            .unwrap()
+            .sql;
+        let rows: Vec<(String,)> = sqlx_core::query_as::query_as(AssertSqlSafe(sql))
+            .fetch_all(&mut conn)
+            .await
+            .unwrap();
+        assert_eq!(rows, vec![("yes".to_owned(),)]);
+    }
+}
+
+#[tokio::test]
+async fn filtered_exists_preserves_late_cardinality_errors() {
+    let Ok(db_url) = std::env::var("SOF_CONFORMANCE_DB") else {
+        return;
+    };
+    let _guard = DB_LOCK.lock().await;
+    let mut conn = PgConnection::connect(&db_url).await.unwrap();
+    let source = r#"(SELECT '{"id":"a","contact":[{"gender":"female"},{"gender":["male","female"]}]}'::jsonb AS resource)"#;
+    for path in [
+        "contact.exists(gender = 'female')",
+        "contact.where(gender = 'female').exists()",
+    ] {
+        let view = ViewDefinition::from_json(&serde_json::json!({
+            "resource":"Patient","where":[{"path":path}],
+            "select":[{"column":[{"name":"pid","path":"id","type":"id"}]}]
+        }))
+        .unwrap();
+        let sql = SqlGenerator::new()
+            .with_source(source)
+            .with_row_filter(None)
+            .with_scalar_field("gender")
+            .generate(&view)
+            .unwrap()
+            .sql;
+        let result: Result<Vec<(String,)>, _> = sqlx_core::query_as::query_as(AssertSqlSafe(sql))
+            .fetch_all(&mut conn)
+            .await;
+        let err = result.unwrap_err();
+        assert_eq!(
+            err.as_database_error().and_then(|e| e.code()).as_deref(),
+            Some("21000"),
+            "{path}: {err}"
+        );
+    }
+}

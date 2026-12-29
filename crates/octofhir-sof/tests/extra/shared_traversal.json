@@ -1,0 +1,26 @@
+{
+  "title": "Shared traversal with duplicate alternatives",
+  "resources": [
+    {"resourceType":"QuestionnaireResponse","id":"qr","status":"completed","item":[
+      {"linkId":"a","item":[{"linkId":"b"}],"answer":[{"item":[{"linkId":"c"}]}]},
+      {"linkId":"d"}
+    ]}
+  ],
+  "tests": [
+    {
+      "title":"Both branches inherit the recursive index and keep duplicates",
+      "view":{"resource":"QuestionnaireResponse","select":[
+        {"repeat":["item","answer.item"],"unionAll":[
+          {"column":[{"name":"node","path":"linkId"},{"name":"pos","path":"%rowIndex","type":"integer"}]},
+          {"column":[{"name":"node","path":"linkId"},{"name":"pos","path":"%rowIndex","type":"integer"}]}
+        ]}
+      ]},
+      "expect":[
+        {"node":"a","pos":0},{"node":"a","pos":0},
+        {"node":"b","pos":1},{"node":"b","pos":1},
+        {"node":"c","pos":2},{"node":"c","pos":2},
+        {"node":"d","pos":3},{"node":"d","pos":3}
+      ]
+    }
+  ]
+}

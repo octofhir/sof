@@ -1,0 +1,28 @@
+{
+  "title":"Reference key forms",
+  "resources":[{"resourceType":"Patient","id":"origin",
+    "contained":[{"resourceType":"Patient","id":"local"}],
+    "link":[
+      {"other":{"reference":"Patient/p1/_history/2"}},
+      {"other":{"reference":"/Patient/p2"}},
+      {"other":{"reference":"#local","type":"Organization"}},
+      {"other":{"reference":"#other","type":"Patient"}},
+      {"other":{"reference":"Organization/o1"}},
+      {"other":{"reference":"https://example.org/Patient/external"}},
+      {"other":{"reference":"urn:uuid:abc"}},
+      {"other":{"reference":"#"}},
+      {"other":{"reference":"Patient/"}},
+      {"other":{"reference":"broken"}}
+    ]}],
+  "tests":[
+    {
+      "title":"Relative and contained keys preserve order and exclude external or empty IDs",
+      "view":{"resource":"Patient","select":[{"column":[
+        {"name":"all_keys","path":"link.other.getReferenceKey()","collection":true},
+        {"name":"patients","path":"link.other.getReferenceKey(Patient)","collection":true},
+        {"name":"orgs","path":"link.other.getReferenceKey(Organization)","collection":true}
+      ]}]},
+      "expect":[{"all_keys":["p1","p2","local","other","o1"],"patients":["p1","p2","local","other"],"orgs":["o1"]}]
+    }
+  ]
+}

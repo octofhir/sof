@@ -1,0 +1,20 @@
+{
+  "title":"Shared predicates with distinct projections",
+  "resources":[
+    {"resourceType":"Patient","id":"a","contact":[{"gender":"male","name":{"family":"M"}},{"gender":"female","name":{"family":"A"}},{"gender":"female","name":{"family":"B"}}]},
+    {"resourceType":"Patient","id":"b"}
+  ],
+  "tests":[
+    {
+      "title":"Share the same predicate only and preserve empty collections",
+      "view":{"resource":"Patient","select":[{"column":[
+        {"name":"pid","path":"id","type":"id"},
+        {"name":"names","path":"contact.where(gender = 'female').name.family","collection":true},
+        {"name":"n","path":"contact.where(gender = 'female').count()","type":"integer"},
+        {"name":"other","path":"contact.where(gender = 'male').name.family.first()"},
+        {"name":"last_name","path":"contact.where(gender = 'female').name.family.last()"}
+      ]}]},
+      "expect":[{"pid":"a","names":["A","B"],"n":2,"other":"M","last_name":"B"},{"pid":"b","names":[],"n":0,"other":null,"last_name":null}]
+    }
+  ]
+}

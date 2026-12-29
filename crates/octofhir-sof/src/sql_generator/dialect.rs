@@ -57,6 +57,28 @@ impl Dialect {
         }
     }
 
+    /// Normalize one PostgreSQL property without rebuilding arrays.
+    pub(super) fn property_array(ctx: &str, field: &str) -> String {
+        let value = format!("({ctx} -> '{}')", field.replace('\'', "''"));
+        format!(
+            "CASE COALESCE(jsonb_typeof({value}), 'null') WHEN 'array' THEN {value} WHEN 'null' THEN '[]'::jsonb ELSE jsonb_build_array({value}) END"
+        )
+    }
+
+    /// PostgreSQL evaluates the subquery only for repeating properties.
+    /// Keep SQL's cardinality error when several items reach a scalar column.
+    pub(super) fn scalar_property(self, ctx: &str, field: &str) -> Option<String> {
+        if self.is_duckdb() {
+            return None;
+        }
+        let value = format!("({ctx} -> '{}')", field.replace('\'', "''"));
+        Some(format!(
+            "(CASE WHEN jsonb_typeof({value}) = 'array' \
+             THEN (SELECT _v FROM jsonb_array_elements({value}) AS _prop(_v)) \
+             ELSE NULLIF({value}, 'null'::jsonb) END)"
+        ))
+    }
+
     /// Extract a JSON scalar as text (Postgres `#>> '{}'`, DuckDB `->> '$'`).
     pub(super) fn scalar_text(self, j: &str) -> String {
         if self.is_duckdb() {

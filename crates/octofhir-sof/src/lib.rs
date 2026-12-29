@@ -88,6 +88,7 @@ pub use eval::{
 #[cfg(feature = "postgres")]
 pub use runner::ViewRunner;
 pub use runner::{SqlExecutor, ViewResult, run_with};
+pub use sql_generator::index_advice::{IndexKind, IndexRecommendation};
 pub use sql_generator::{Dialect, GeneratedColumn, GeneratedSql, SqlGenerator, create_table};
 pub use view_definition::{Column, Constant, SelectColumn, ViewDefinition, WhereClause};
 

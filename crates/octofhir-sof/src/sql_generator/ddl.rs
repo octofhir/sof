@@ -105,7 +105,11 @@ pub fn create_table(table: &str, columns: &[GeneratedColumn], dialect: Dialect) 
         out.push_str(&format!(
             "  {} {}{}\n",
             quote_ident(&col.name),
-            dialect.type_name(col.col_type),
+            dialect.type_name(if col.json_scalar {
+                ColumnType::Json
+            } else {
+                col.col_type
+            }),
             comma
         ));
     }
@@ -146,6 +150,20 @@ mod tests {
                 json_scalar: false,
             },
         ]
+    }
+
+    #[test]
+    fn undeclared_json_scalars_keep_their_sql_storage_type() {
+        let mut columns = cols();
+        columns[0].json_scalar = true;
+        for (dialect, ty) in [
+            (Dialect::Postgres, "JSONB"),
+            (Dialect::DuckDb, "JSON"),
+            (Dialect::Ansi, "JSON"),
+        ] {
+            let ddl = create_table("out", &columns, dialect);
+            assert!(ddl.contains(&format!("\"id\" {ty},")), "{ddl}");
+        }
     }
 
     #[test]

@@ -1,0 +1,36 @@
+{
+  "title":"Nested filtered navigation",
+  "resources":[
+    {"resourceType":"Patient","id":"a","contact":[
+      {"gender":"male","telecom":[{"system":"email","value":"skip"}]},
+      {"gender":"female","telecom":[{"system":"phone","value":"x"},{"system":"email","value":"a1"}]},
+      {"gender":"female","telecom":[{"system":"email","value":"a2"}]}
+    ]},
+    {"resourceType":"Patient","id":"b","contact":[{"gender":"female"}]},
+    {"resourceType":"Patient","id":"c"}
+  ],
+  "tests":[
+    {
+      "title":"Filter parents before children and number the surviving items",
+      "view":{"resource":"Patient","select":[
+        {"column":[{"name":"pid","path":"id","type":"id"}]},
+        {"forEachOrNull":"contact.where(gender = 'female').telecom.where(system = 'email')","column":[
+          {"name":"email","path":"value","type":"string"},
+          {"name":"pos","path":"%rowIndex","type":"integer"}
+        ]}
+      ]},
+      "expect":[{"pid":"a","email":"a1","pos":0},{"pid":"a","email":"a2","pos":1},
+                {"pid":"b","email":null,"pos":0},{"pid":"c","email":null,"pos":0}]
+    },
+    {
+      "title":"Predicate exists and chained filters preserve order",
+      "view":{"resource":"Patient","where":[{"path":"contact.telecom.exists(system = 'email')"}],
+        "select":[{"column":[
+          {"name":"emails","path":"contact.where(gender = 'female').telecom.where(system = 'email').value","collection":true},
+          {"name":"n","path":"contact.telecom.where(system = 'email').where(value != 'skip').count()","type":"integer"},
+          {"name":"none","path":"contact.telecom.where(system = 'fax').empty()","type":"boolean"}
+        ]}]},
+      "expect":[{"emails":["a1","a2"],"n":2,"none":true}]
+    }
+  ]
+}

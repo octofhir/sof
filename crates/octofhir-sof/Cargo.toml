@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-homepage.workspace = true
 authors.workspace = true
 description = "SQL on FHIR 3.0: ViewDefinitions in memory or as PostgreSQL / DuckDB SQL, SQLQuery / SQLView jobs, terminology relations"
 readme = "../../README.md"
